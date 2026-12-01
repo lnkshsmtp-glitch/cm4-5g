@@ -1,0 +1,90 @@
+name: Build CM4 5G SquashFS Image (25.12.2)
+
+on:
+  workflow_dispatch:
+
+env:
+  DISTRO: immortalwrt          # Change to "openwrt" for official OpenWrt
+  VERSION: "25.12.2"
+  TARGET: bcm27xx
+  SUBTARGET: bcm2711
+  PROFILE: rpi-4
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install ImageBuilder host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential file libncurses-dev zlib1g-dev gawk git \
+            gettext libssl-dev xsltproc rsync wget unzip python3 \
+            python3-setuptools zstd jq curl
+
+      - name: Download and extract ImageBuilder
+        run: |
+          BASE="https://downloads.${DISTRO}.org/releases/${VERSION}/targets/${TARGET}/${SUBTARGET}"
+          IB="$(curl -fsSL "${BASE}/sha256sums" | grep -oE "${DISTRO}-imagebuilder-[^ ]+\.tar\.(zst|xz)" | head -n1)"
+          test -n "${IB}" || { echo "ImageBuilder archive not found at ${BASE}"; exit 1; }
+          curl -fLO "${BASE}/${IB}"
+          tar -xf "${IB}"
+          mv "${DISTRO}"-imagebuilder-* ib
+
+      - name: Download latest luci-app-5gmodem APK into ImageBuilder
+        run: |
+          APK_URL="$(curl -fsSL https://api.github.com/repos/fildunsky/luci-app-5gmodem/releases/latest \
+            | jq -r '.assets[] | select(.name | test("^luci-app-5gmodem-[0-9].*\\.apk$")) | .browser_download_url' \
+            | head -n1)"
+          test -n "${APK_URL}" || { echo "luci-app-5gmodem APK not found"; exit 1; }
+          mkdir -p ib/packages
+          curl -fL "${APK_URL}" -o "ib/packages/$(basename "${APK_URL}")"
+
+      - name: Fetch official OpenWrt expand-root.sh & stage overlay files
+        run: |
+          mkdir -p files/etc/uci-defaults files/etc/apk/repositories.d files/etc/apk/keys
+
+          # Official OpenWrt Wiki expand-root.sh (supports 25.12 SquashFS + f2fs + RPi PARTUUID)
+          curl -fsSL "https://openwrt.org/_export/code/docs/guide-user/advanced/expand_root?codeblock=3" \
+            -o files/etc/expand-root.sh
+          grep -q "70-rootpt-resize" files/etc/expand-root.sh || { echo "expand-root.sh download invalid"; exit 1; }
+          chmod +x files/etc/expand-root.sh
+
+          # Trigger official expand-root.sh once on first boot
+          cat << 'EOF' > files/etc/uci-defaults/60-setup-expand-root
+          #!/bin/sh
+          [ -e /etc/rootpt-resize ] && exit 0
+          . /etc/expand-root.sh
+          sh /etc/uci-defaults/70-rootpt-resize
+          EOF
+          chmod +x files/etc/uci-defaults/60-setup-expand-root
+
+          # Pre-configure 4IceG APK feed + key for installing qfirehose later
+          echo 'https://github.com/4IceG/Modem-extras-apk/raw/refs/heads/main/myapk/packages.adb' \
+            > files/etc/apk/repositories.d/customfeeds.list
+          curl -fsSL https://github.com/4IceG/Modem-extras-apk/raw/refs/heads/main/myapk/IceG-apkpub.pem \
+            -o files/etc/apk/keys/IceG-apkpub.pem
+
+      - name: Build SquashFS firmware images
+        working-directory: ib
+        run: |
+          make image \
+            PROFILE="${PROFILE}" \
+            FILES="${GITHUB_WORKSPACE}/files" \
+            PACKAGES="luci \
+              parted losetup resize2fs blkid e2fsprogs f2fs-tools \
+              kmod-usb-net-rtl8152 \
+              usbutils usb-modeswitch kmod-usb-serial-option \
+              kmod-usb-net-cdc-mbim kmod-usb-net-qmi-wwan \
+              modemmanager luci-proto-modemmanager \
+              sms-tool curl picocom unzip kmod-usbmon luci-compat \
+              luci-app-5gmodem"
+
+      - name: Upload SquashFS firmware artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: "${{ env.DISTRO }}-${{ env.VERSION }}-cm4-rm530n-5g-squashfs"
+          path: |
+            ib/bin/targets/${{ env.TARGET }}/${{ env.SUBTARGET }}/*-squashfs-factory.img.gz
+            ib/bin/targets/${{ env.TARGET }}/${{ env.SUBTARGET }}/*-squashfs-sysupgrade.img.gz
+            ib/bin/targets/${{ env.TARGET }}/${{ env.SUBTARGET }}/sha256sums

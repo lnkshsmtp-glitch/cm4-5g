@@ -28,8 +28,9 @@ jobs:
           IB="$(curl -fsSL "${BASE}/sha256sums" | grep -oE "${DISTRO}-imagebuilder-[^ ]+\.tar\.(zst|xz)" | head -n1)"
           test -n "${IB}" || { echo "ImageBuilder archive not found at ${BASE}"; exit 1; }
           curl -fLO "${BASE}/${IB}"
-          tar -xf "${IB}"
-          mv "${DISTRO}"-imagebuilder-* ib
+          mkdir -p ib
+          tar -xf "${IB}" -C ib --strip-components=1
+          rm -f "${IB}"
 
       - name: Download latest luci-app-5gmodem APK into ImageBuilder
         run: |

@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 env:
-  DISTRO: immortalwrt          # Change to "openwrt" for official OpenWrt
+  DISTRO: openwrt          # Change to "openwrt" for official OpenWrt
   VERSION: "25.12.2"
   TARGET: bcm27xx
   SUBTARGET: bcm2711
@@ -81,7 +81,7 @@ jobs:
               usbutils usb-modeswitch kmod-usb-serial-option \
               kmod-usb-net-cdc-mbim kmod-usb-net-qmi-wwan \
               modemmanager luci-proto-modemmanager \
-              sms-tool curl picocom unzip kmod-usbmon luci-compat \
+              sms-tool curl picocom unzip kmod-usbmon luci-compat kmod-mt76x2u usbutils \
               luci-app-5gmodem"
 
       - name: Publish SquashFS images to GitHub Releases

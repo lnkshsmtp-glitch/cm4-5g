@@ -77,11 +77,11 @@ jobs:
             FILES="${GITHUB_WORKSPACE}/files" \
             PACKAGES="luci \
               parted losetup resize2fs blkid e2fsprogs f2fs-tools \
-              kmod-usb-net-rtl8152 \
+              kmod-usb-net-rtl8152 kmod-mt76x2u \
               usbutils usb-modeswitch kmod-usb-serial-option \
               kmod-usb-net-cdc-mbim kmod-usb-net-qmi-wwan \
               modemmanager luci-proto-modemmanager \
-              sms-tool curl picocom unzip kmod-usbmon luci-compat kmod-mt76x2u usbutils \
+              sms-tool curl picocom unzip kmod-usbmon luci-compat \
               luci-app-5gmodem"
 
       - name: Publish SquashFS images to GitHub Releases

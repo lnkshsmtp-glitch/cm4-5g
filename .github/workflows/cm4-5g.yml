@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 env:
-  DISTRO: openwrt          # Change to "openwrt" for official OpenWrt
+  DISTRO: immortalwrt          # Change to "openwrt" for official OpenWrt
   VERSION: "25.12.2"
   TARGET: bcm27xx
   SUBTARGET: bcm2711

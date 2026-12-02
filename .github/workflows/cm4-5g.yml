@@ -3,6 +3,9 @@ name: Build CM4 5G SquashFS Image (25.12.2)
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 env:
   DISTRO: immortalwrt          # Change to "openwrt" for official OpenWrt
   VERSION: "25.12.2"
@@ -81,11 +84,17 @@ jobs:
               sms-tool curl picocom unzip kmod-usbmon luci-compat \
               luci-app-5gmodem"
 
-      - name: Upload SquashFS firmware artifacts
-        uses: actions/upload-artifact@v4
+      - name: Publish SquashFS images to GitHub Releases
+        uses: softprops/action-gh-release@v2
         with:
-          name: "${{ env.DISTRO }}-${{ env.VERSION }}-cm4-rm530n-5g-squashfs"
-          path: |
+          tag_name: "${{ env.DISTRO }}-${{ env.VERSION }}-cm4-b${{ github.run_number }}"
+          name: "${{ env.DISTRO }} ${{ env.VERSION }} CM4 5G SquashFS (Build #${{ github.run_number }})"
+          body: |
+            - **Board:** Raspberry Pi CM4 / Waveshare CM4-DUAL-ETH-4G/5G-BOX (`bcm27xx/bcm2711`, `rpi-4`)
+            - **Modem:** Quectel RM530N-GL (`ModemManager` + `luci-app-5gmodem` baked in)
+            - **Storage:** SquashFS with official OpenWrt `expand-root.sh` auto-resize on first boot
+            - **Flash file:** Use `*-squashfs-factory.img.gz` for a fresh MicroSD card
+          files: |
             ib/bin/targets/${{ env.TARGET }}/${{ env.SUBTARGET }}/*-squashfs-factory.img.gz
             ib/bin/targets/${{ env.TARGET }}/${{ env.SUBTARGET }}/*-squashfs-sysupgrade.img.gz
             ib/bin/targets/${{ env.TARGET }}/${{ env.SUBTARGET }}/sha256sums

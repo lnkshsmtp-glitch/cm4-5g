@@ -64,7 +64,7 @@ jobs:
           chmod +x files/etc/uci-defaults/60-setup-expand-root
 
           # Pre-configure 4IceG APK feed + key for installing qfirehose later
-          echo 'https://github.com/4IceG/Modem-extras-apk/raw/refs/heads/main/myapk/packages.adb' \
+          echo 'https://ghproxy.net/https://raw.githubusercontent.com/4IceG/Modem-extras-apk/main/myapk/packages.adb' \
             > files/etc/apk/repositories.d/customfeeds.list
           curl -fsSL https://github.com/4IceG/Modem-extras-apk/raw/refs/heads/main/myapk/IceG-apkpub.pem \
             -o files/etc/apk/keys/IceG-apkpub.pem
